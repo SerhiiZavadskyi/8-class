@@ -2,15 +2,17 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import Contents from './Contents'
+import ReciprocalLesson from './ReciprocalLesson'
 import './styles.css'
 
-const lessonPath = '/standard-number-form'
-const lessonHash = `#${lessonPath}`
-const lessonHref = `/${lessonHash}`
+const lessons = [
+    { path: '/standard-number-form', title: 'Стандартний вигляд числа', Page: App },
+    { path: '/reciprocal-function', title: 'Функція y = k/x, її графік і властивості', Page: ReciprocalLesson },
+]
 
-// Keep old lesson bookmarks on the canonical SPA URL.
-if (window.location.pathname.replace(/\/$/, '') === lessonPath) {
-    window.history.replaceState(window.history.state, '', lessonHref)
+const previousPath = window.location.pathname.replace(/\/$/, '')
+if (lessons.some(lesson => lesson.path === previousPath)) {
+    window.history.replaceState(window.history.state, '', `/#${previousPath}`)
 }
 
 function subscribeToHashChange(update) {
@@ -18,24 +20,27 @@ function subscribeToHashChange(update) {
     return () => window.removeEventListener('hashchange', update)
 }
 
-function isLessonRoute() {
-    return window.location.hash === lessonHash
+function getRoute() {
+    return window.location.hash.slice(1)
 }
 
 function Site() {
-    const showLesson = useSyncExternalStore(subscribeToHashChange, isLessonRoute)
+    const route = useSyncExternalStore(subscribeToHashChange, getRoute)
+    const activeLesson = lessons.find(lesson => lesson.path === route)
 
     useEffect(() => {
-        document.title = showLesson ? 'Стандартний вигляд числа' : 'Зміст'
+        document.title = activeLesson?.title ?? 'Зміст'
         window.scrollTo(0, 0)
-    }, [showLesson])
+    }, [activeLesson])
 
     return (
         <>
-            {!showLesson && <Contents lessonHref={lessonHref} />}
-            <div hidden={!showLesson}>
-                <App />
-            </div>
+            {!activeLesson && <Contents lessons={lessons} />}
+            {lessons.map(({ path, Page }) => (
+                <div key={path} hidden={route !== path}>
+                    <Page />
+                </div>
+            ))}
         </>
     )
 }

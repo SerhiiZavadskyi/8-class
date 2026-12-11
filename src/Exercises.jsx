@@ -8,13 +8,13 @@ function answerClass(selected, correct) {
         : 'bg-rose-50 border-rose-400 text-rose-800'
 }
 
-export function RecallQuiz({ award, notify }) {
+export function RecallQuiz({ questions = recallQuestions, award, notify }) {
     const [answers, setAnswers] = useState({})
 
     function choose(question, option) {
         setAnswers(current => ({ ...current, [question.expression]: option }))
         if (option === question.correct) {
-            award(`recall-${question.expression}`, 5, 'Правильно пригадано властивість степеня!')
+            award(`recall-${question.expression}`, 5, question.success ?? 'Правильно пригадано властивість степеня!')
         } else {
             notify(question.hint, '⚠️')
         }
@@ -22,7 +22,7 @@ export function RecallQuiz({ award, notify }) {
 
     return (
         <div className="grid sm:grid-cols-3 gap-4">
-            {recallQuestions.map(question => {
+            {questions.map(question => {
                 const selected = answers[question.expression]
                 return (
                     <div key={question.expression} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
@@ -46,7 +46,7 @@ export function RecallQuiz({ award, notify }) {
     )
 }
 
-export function IdentifierQuiz({ award }) {
+export function IdentifierQuiz({ items = identifiers, award }) {
     const [answers, setAnswers] = useState({})
 
     function choose(item, choice) {
@@ -56,7 +56,7 @@ export function IdentifierQuiz({ award }) {
 
     return (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {identifiers.map(item => {
+            {items.map(item => {
                 const choice = answers[item.expression]
                 const correct = choice === item.standard
                 const appearance = choice === undefined ? 'bg-white border-slate-200'
@@ -101,29 +101,29 @@ export function PracticeFilters({ filter, setFilter }) {
     )
 }
 
-export function PracticeQuiz({ filter, award, notify }) {
+export function PracticeQuiz({ filter, tasks = practice, retryHint = 'Не зовсім так. Перевір мантису й показник степеня та спробуй ще раз.', award, notify }) {
     const [answers, setAnswers] = useState({})
-    const tasks = filter === 'all' ? practice : practice.filter(task => task.level === filter)
+    const visibleTasks = filter === 'all' ? tasks : tasks.filter(task => task.level === filter)
 
     function choose(task, option) {
         setAnswers(current => ({ ...current, [task.id]: [...(current[task.id] ?? []), option] }))
         if (option === task.correct) {
             award(task.id, task.xp, 'Завдання виконано бездоганно!')
         } else {
-            notify('Не зовсім так. Перевір мантису й показник степеня та спробуй ще раз.', '🤔')
+            notify(retryHint, '🤔')
         }
     }
 
     return (
         <div className="space-y-4 mb-6">
-            {tasks.map(task => {
+            {visibleTasks.map(task => {
                 const level = levels[task.level]
                 const attempts = answers[task.id] ?? []
                 const solved = attempts.includes(task.correct)
                 return (
                     <div key={task.id} className={`bg-white p-5 rounded-2xl border shadow-sm transition ${solved ? 'border-emerald-400' : 'border-slate-200'}`}>
                         <div className="flex items-center justify-between gap-2 mb-3">
-                            <span className={`px-2.5 py-0.5 rounded-md text-xs font-bold border ${level.className}`}>{level.label}</span>
+                            <span className={`px-2.5 py-0.5 rounded-md text-xs font-bold border ${level.className}`}>{task.levelLabel ?? level.label}</span>
                             <span className="text-xs font-math font-bold text-amber-600">+{task.xp} XP</span>
                         </div>
                         <div className="text-slate-900 font-semibold mb-4">{task.question}</div>
